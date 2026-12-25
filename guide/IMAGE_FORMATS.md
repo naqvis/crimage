@@ -11,7 +11,7 @@ CrImage supports reading and writing multiple image formats with automatic detec
 | GIF    | ✅   | ✅    | Animated, transparency, LZW             |
 | BMP    | ✅   | ✅    | 1/4/8/24/32-bit                         |
 | TIFF   | ✅   | ✅    | Deflate compression, strips/tiles       |
-| WebP   | ✅   | ✅    | VP8L lossless only                      |
+| WebP   | ✅   | ✅    | VP8L lossless & VP8 lossy, alpha         |
 | ICO    | ✅   | ✅    | Multi-resolution icons                  |
 
 ## Auto-Detection
@@ -188,7 +188,7 @@ CrImage::TIFF.write("compressed.tiff", img, CrImage::TIFF::CompressionType::Defl
 
 ## WebP
 
-Google's modern image format — superior lossless compression.
+Google's modern image format — lossless (VP8L) and lossy (VP8) compression.
 
 ```crystal
 # Read
@@ -204,13 +204,15 @@ CrImage::WEBP.write("extended.webp", img, options)
 
 **Features:**
 
-- VP8L lossless format
-- Alpha channel support
-- RIFF container parsing
-- Predictor and color transforms
-- LZ77 and Huffman encoding
+- VP8L lossless and VP8 lossy decoding
+- Alpha channel support (ALPH chunks with lossy VP8)
+- RIFF container and VP8X extended format parsing
+- Predictor, color transform, LZ77 and Huffman encoding (VP8L)
+- Boolean entropy, intra prediction, 4x4 IDCT/WHT and loop filter (VP8 lossy)
+- Decompression bomb protection
 
-> **Note:** Currently only VP8L (lossless) is supported. VP8 (lossy) is planned.
+> **Note:** Writing WebP always produces lossless VP8L images; lossy encoding is not yet available.
+> Decompression limits can be customized with `CrImage::WEBP.decompression_config = CrImage::DecompressionGuard::Config.strict`.
 
 ## ICO
 

@@ -50,7 +50,7 @@ CrImage::WEBP.write("output.webp", result)
 
 | Category      | Capabilities                                                         |
 | ------------- | -------------------------------------------------------------------- |
-| **Formats**   | PNG, JPEG, GIF (animated), BMP, TIFF, WebP (VP8L), ICO               |
+| **Formats**   | PNG, JPEG, GIF (animated), BMP, TIFF, WebP (VP8L & VP8 lossy), ICO   |
 | **Color**     | RGBA, NRGBA, Gray, CMYK, YCbCr, HSV, HSL, LAB, Paletted              |
 | **Transform** | Resize (nearest/bilinear/bicubic/lanczos), rotate, crop, flip        |
 | **Filters**   | Blur, sharpen, edge detection (Sobel/Prewitt/Roberts/Scharr)         |

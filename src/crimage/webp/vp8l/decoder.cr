@@ -6,7 +6,7 @@ module CrImage::WEBP::VP8L
     @height : Int32
     @original_width : Int32
 
-    def initialize(io : IO)
+    def initialize(io : IO, @guard : DecompressionGuard::Guard? = nil)
       @reader = BitReader.new(io)
       @width = 0
       @height = 0
@@ -20,6 +20,7 @@ module CrImage::WEBP::VP8L
 
       @width = (@reader.read(14) + 1).to_i32
       @height = (@reader.read(14) + 1).to_i32
+      @guard.try(&.validate_expected_size(@width, @height, 4))
 
       @reader.read(1) # alpha hint
       version = @reader.read(3)
@@ -47,6 +48,7 @@ module CrImage::WEBP::VP8L
         pix = transforms[i].inverse(pix, @height)
       end
 
+      @guard.try(&.add_decompressed(4 * @original_width * @height))
       CrImage::NRGBA.new(
         pix,
         4 * @original_width,

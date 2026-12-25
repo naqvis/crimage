@@ -190,8 +190,8 @@ module CrImage::WEBP
     # reconstructs the image.
     #
     # Returns: Decoded NRGBA image
-    def self.decode(io : IO) : CrImage::Image
-      decoder = Decoder.new(io)
+    def self.decode(io : IO, guard : DecompressionGuard::Guard? = nil) : CrImage::Image
+      decoder = Decoder.new(io, guard)
       decoder.decode
     end
   end

@@ -391,27 +391,12 @@ radial_gradient = CrImage::RGBA.new(CrImage.rect(0, 0, 200, 200))
 end
 CrImage::WEBP.write("#{base_dir}/webp/radial-gradient.lossless.webp", radial_gradient)
 
-# Lossy WebP files (minimal valid RIFF/WEBP with VP8 chunk to trigger NotImplementedError)
-# These will trigger NotImplementedError when read
-lossy_webp = IO::Memory.new
-lossy_webp.write("RIFF".to_slice)
-lossy_webp.write_bytes(20_u32, IO::ByteFormat::LittleEndian) # File size - 8
-lossy_webp.write("WEBP".to_slice)
-lossy_webp.write("VP8 ".to_slice)                           # VP8 lossy chunk (note the space)
-lossy_webp.write_bytes(8_u32, IO::ByteFormat::LittleEndian) # Chunk size
-8.times { lossy_webp.write_bytes(0_u8) }                    # Dummy data
-File.write("#{base_dir}/webp/blue-purple-pink.lossy.webp", lossy_webp.to_slice)
+# Lossy VP8 WebP test fixtures (*.lossy.webp, *.lossy-with-alpha.webp,
+# odd-dimensions.lossy.webp, multi-partition.lossy.webp,
+# alpha-uncompressed.lossy.webp) are committed binary files generated with
+# cwebp so that specs exercise real VP8 bitstreams.
 
-lossy_alpha_webp = IO::Memory.new
-lossy_alpha_webp.write("RIFF".to_slice)
-lossy_alpha_webp.write_bytes(20_u32, IO::ByteFormat::LittleEndian)
-lossy_alpha_webp.write("WEBP".to_slice)
-lossy_alpha_webp.write("VP8 ".to_slice) # VP8 lossy chunk
-lossy_alpha_webp.write_bytes(8_u32, IO::ByteFormat::LittleEndian)
-8.times { lossy_alpha_webp.write_bytes(0_u8) }
-File.write("#{base_dir}/webp/radial-gradient.lossy-with-alpha.webp", lossy_alpha_webp.to_slice)
-
-puts "  ✓ WebP test images (12 files)"
+puts "  ✓ WebP test images (16 files)"
 puts ""
 
 # BMP test images (for BMP spec)

@@ -1,6 +1,9 @@
 require "io"
+require "../decompression_guard"
 
 # WEBP module implements a decoder and encoder for WEBP images.
+# Decoding supports both VP8L (lossless) and VP8 (lossy) keyframes, including
+# ALPH alpha planes and VP8X extended format. Encoding produces lossless VP8L.
 # The WEBP specification is at:
 # https://developers.google.com/speed/webp/docs/riff_container
 #
@@ -38,6 +41,22 @@ module CrImage::WEBP
   extend CrImage::ImageReader
 
   WEBP_HEADER = "RIFF".to_slice
+
+  @@decompression_config : DecompressionGuard::Config? = nil
+
+  # Sets a WebP-specific decompression guard configuration. Passing `nil`
+  # restores the global `DecompressionGuard.default_config`.
+  def self.decompression_config=(config : DecompressionGuard::Config?)
+    @@decompression_config = config
+  end
+
+  def self.decompression_config : DecompressionGuard::Config?
+    @@decompression_config
+  end
+
+  def self.new_decompression_guard : DecompressionGuard::Guard
+    DecompressionGuard.create("WEBP", @@decompression_config)
+  end
 
   class FormatError < CrImage::FormatError
   end

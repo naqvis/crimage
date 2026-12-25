@@ -397,18 +397,17 @@ module CrImage::WEBP
   end
 
   describe "WEBP Lossy Format" do
-    it "raises NotImplementedError for lossy WEBP (VP8)" do
-      # VP8 lossy format is not yet implemented
-      expect_raises(NotImplementedError, /VP8 lossy WebP decoding is not yet supported/) do
-        WEBP.read("spec/testdata/webp/blue-purple-pink.lossy.webp")
-      end
+    it "reads a lossy WEBP (VP8) image" do
+      img = WEBP.read("spec/testdata/webp/blue-purple-pink.lossy.webp")
+      img.bounds.width.should eq(256)
+      img.bounds.height.should eq(256)
     end
 
-    it "raises NotImplementedError for lossy WEBP with alpha" do
-      # VP8 lossy format is not yet implemented
-      expect_raises(NotImplementedError, /VP8 lossy WebP decoding is not yet supported/) do
-        WEBP.read("spec/testdata/webp/radial-gradient.lossy-with-alpha.webp")
-      end
+    it "reads a lossy WEBP image with alpha" do
+      img = WEBP.read("spec/testdata/webp/radial-gradient.lossy-with-alpha.webp")
+      img.bounds.width.should eq(200)
+      img.bounds.height.should eq(200)
+      img.at(0, 0).as(CrImage::Color::NRGBA).a.should eq(128_u8)
     end
   end
 end

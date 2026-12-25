@@ -167,5 +167,16 @@ describe CrImage::DecompressionGuard do
       decoded.bounds.width.should eq(10)
       decoded.bounds.height.should eq(10)
     end
+
+    it "protects WebP from decompression bombs" do
+      img = CrImage.rgba(10, 10, CrImage::Color::WHITE)
+      io = IO::Memory.new
+      CrImage::WEBP.write(io, img)
+      io.rewind
+
+      decoded = CrImage::WEBP.read(io)
+      decoded.bounds.width.should eq(10)
+      decoded.bounds.height.should eq(10)
+    end
   end
 end

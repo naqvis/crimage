@@ -6,7 +6,7 @@ module CrImage::WEBP
   # - VP8X extended format support
   # - VP8L lossless decoding
   # - Alpha channel handling (ALPH chunks)
-  # - VP8 lossy format (not yet implemented)
+  # - VP8 lossy keyframe decoding
   module Decoder
     FCC_ALPH = FourCC.new("ALPH")
     FCC_VP8  = FourCC.new("VP8 ")
@@ -23,7 +23,8 @@ module CrImage::WEBP
     end
 
     private def self.decode_internal(io : IO, config_only : Bool) : CrImage::Image | CrImage::Config
-      form_type, riff_reader = CrImage::WEBP.new_riff_reader(io)
+      guard = WEBP.new_decompression_guard
+      form_type, riff_reader = CrImage::WEBP.new_riff_reader(DecompressionGuard.track_compressed(io, guard))
 
       raise FormatError.new("Not a WEBP file") unless form_type == FCC_WEBP
 
@@ -53,16 +54,33 @@ module CrImage::WEBP
             chunk_data,
             width_minus_one,
             height_minus_one,
-            filter_byte & 0x03
+            filter_byte & 0x03,
+            guard
           )
           unfilter_alpha(alpha, alpha_stride, (filter_byte >> 2) & 0x03)
         when FCC_VP8
           raise FormatError.new("Invalid VP8 chunk") if want_alpha
 
-          # TODO: VP8 lossy format is not yet implemented
-          # The VP8 lossy decoder requires implementing the VP8 bitstream parser,
-          # DCT/IDCT transforms, motion compensation, and loop filtering.
-          raise NotImplementedError.new("VP8 lossy WebP decoding is not yet supported")
+          if config_only
+            return VP8.decode_config(chunk_data)
+          end
+
+          base_image = VP8.decode(chunk_data, guard).as(CrImage::NRGBA)
+          return base_image if alpha.nil?
+
+          # Combine the decoded ALPH plane with the lossy Y'CbCr conversion.
+          raise FormatError.new("Invalid ALPH chunk size") unless alpha.size == base_image.bounds.width * base_image.bounds.height
+          guard.add_decompressed(alpha.size)
+          combined = CrImage::NRGBA.new(base_image.bounds)
+          pix = combined.pix
+          src = base_image.pix
+          alpha.size.times do |i|
+            pix[4 * i] = src[4 * i]
+            pix[4 * i + 1] = src[4 * i + 1]
+            pix[4 * i + 2] = src[4 * i + 2]
+            pix[4 * i + 3] = alpha[i]
+          end
+          return combined
         when FCC_VP8L
           raise FormatError.new("Invalid VP8L chunk") if want_alpha || alpha
 
@@ -71,7 +89,7 @@ module CrImage::WEBP
           end
 
           # Pass chunk_data directly to VP8L decoder
-          return VP8L.decode(chunk_data)
+          return VP8L.decode(chunk_data, guard)
         when FCC_VP8X
           raise FormatError.new("Duplicate VP8X chunk") if seen_vp8x
           seen_vp8x = true
@@ -90,6 +108,9 @@ module CrImage::WEBP
           height_minus_one = buf[7].to_u32 |
                              (buf[8].to_u32 << 8) |
                              (buf[9].to_u32 << 16)
+
+          guard.validate_expected_size((width_minus_one + 1).to_i32,
+            (height_minus_one + 1).to_i32, 4)
 
           if config_only
             color_model = want_alpha ? CrImage::Color.nrgba_model : CrImage::Color.ycbcr_model
@@ -111,14 +132,17 @@ module CrImage::WEBP
     # Returns alpha bytes and stride.
     private def self.read_alpha(io : IO, width_minus_one : UInt32,
                                 height_minus_one : UInt32,
-                                compression : UInt8) : Tuple(Bytes, Int32)
+                                compression : UInt8,
+                                guard : DecompressionGuard::Guard) : Tuple(Bytes, Int32)
       case compression
       when 0
         # Uncompressed
         w = (width_minus_one + 1).to_i32
         h = (height_minus_one + 1).to_i32
+        guard.validate_expected_size(w, h, 1)
         alpha = Bytes.new(w * h)
         io.read_fully(alpha)
+        guard.add_decompressed(alpha.size)
         {alpha, w}
       when 1
         # VP8L compressed alpha
@@ -145,7 +169,7 @@ module CrImage::WEBP
         combined_io.rewind
 
         # Decode using VP8L decoder
-        alpha_image = VP8L.decode(combined_io)
+        alpha_image = VP8L.decode(combined_io, guard)
 
         # Extract green channel from NRGBA as alpha values
         # The green values of the inner NRGBA image are the alpha values
